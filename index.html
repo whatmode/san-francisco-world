@@ -109,14 +109,14 @@ document.getElementById('mapbtn').addEventListener('click',()=>{document.getElem
 document.getElementById('start').addEventListener('click',()=>{started=true;document.getElementById('loading').style.display='none'});
 const playerRadius=.48,playerHeight=1.68;
 function blocked(x,z){for(const b of solidColliders){if(x>b.minX-playerRadius&&x<b.maxX+playerRadius&&z>b.minZ-playerRadius&&z<b.maxZ+playerRadius)return true}return false}
-const clockStart=new Date();const dayName=['SUN','MON','TUE','WED','THU','FRI','SAT'][clockStart.getDay()];
+const timer=new THREE.Clock();const dayName=['SUN','MON','TUE','WED','THU','FRI','SAT'][clockStart.getDay()];
 function animate(){
- requestAnimationFrame(animate);const dt=Math.min(clockStart?clockStart&&.033:.033,.033);
+ requestAnimationFrame(animate);const dt=Math.min(timer.getDelta(),.05);
  if(started){
   const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));const move=forward.clone().multiplyScalar(-input.y).addScaledVector(right,input.x);
-  if(move.lengthSq()>0){move.normalize().multiplyScalar(.13*speedMode);const nx=camera.position.x+move.x,nz=camera.position.z+move.z;if(!blocked(nx,camera.position.z))camera.position.x=nx;if(!blocked(camera.position.x,nz))camera.position.z=nz}
+  if(move.lengthSq()>0){move.normalize().multiplyScalar(.035*speedMode*dt*60);const nx=camera.position.x+move.x,nz=camera.position.z+move.z;if(!blocked(nx,camera.position.z))camera.position.x=nx;if(!blocked(camera.position.x,nz))camera.position.z=nz}
   camera.position.y=playerHeight;camera.rotation.order='YXZ';camera.rotation.set(pitch,yaw,0);
-  gameMinutes=(gameMinutes+.055)%1440;const hour=Math.floor(gameMinutes/60),minute=Math.floor(gameMinutes%60),night=hour<6||hour>=19;
+  gameMinutes=(gameMinutes+.055*dt*60)%1440;const hour=Math.floor(gameMinutes/60),minute=Math.floor(gameMinutes%60),night=hour<6||hour>=19;
   clockEl.innerHTML=String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0')+'<small>'+dayName+' · '+(night?'NIGHT':'DAY')+'</small>';
   const daylight=clamp(Math.sin((hour-6)/13*Math.PI),0,1);sun.intensity=.22+2.05*daylight;hemi.intensity=.45+1.25*daylight;scene.background.set(night?0x111c34:0xa9cddd);scene.fog.color.copy(scene.background);
   const t=performance.now()*.001;carAgents.forEach(a=>{a.t=(a.t+a.speed*dt/Math.max(30,a.pts.length*8))%1;const p=pointOn(a,a.t),q=pointOn(a,a.t+.002);a.mesh.position.set(p.x,0,p.z);a.mesh.rotation.y=Math.atan2(-(q.x-p.x),-(q.z-p.z))});

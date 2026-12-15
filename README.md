@@ -1,29 +1,38 @@
 # San Francisco World — first-person walking prototype
 
-A mobile-first browser walking prototype for downtown San Francisco.
+A mobile-first, browser-based first-person walk around downtown San Francisco.
 
 ## Run it
 
-Open `index.html` from a static web host. No build step, API key, paid map account, or backend is required. The Three.js module is loaded from jsDelivr.
+The project is a static web app. Enable GitHub Pages in **Settings → Pages** and deploy from the `main` branch / root, or serve the repository root with any static web server. No build step, API key, paid map account, or backend is required.
 
-For local testing, use any static file server (opening the file directly may block module loading).
+Three.js is loaded as an ES module from jsDelivr, so the browser needs internet access. The city geometry is loaded at runtime from public OpenStreetMap Overpass endpoints.
 
-## Controls
+## Touch controls
 
-- Left thumb: move forward/back and strafe.
-- Drag on the right side: look around.
-- Tap **Enter the city** to start.
+- Left thumb joystick: walk forward/back and strafe.
+- Drag on the right half of the screen: look around.
+- WALK / BRISK / JOG button: change movement speed.
 
-## Map data and limitations
+## Current prototype features
 
-- Building footprints and street geometry are requested from the public OpenStreetMap Overpass service at runtime.
-- The app uses real mapped downtown geometry, with simple extruded building masses; it is not photogrammetry or detailed facade reconstruction.
-- A free public Overpass endpoint is used, so an internet connection is needed and availability/rate limits are outside this project's control.
-- The day/night clock is currently a simulated in-game clock.
-- This is an early prototype: pedestrian/vehicle simulation, detailed storefronts, terrain-grade hills, collision/navigation, audio, and saved settings are not implemented yet.
-- Mobile WebGL performance and touch behavior should be tested on the target phone.
+- First-person camera with mobile touch controls.
+- OpenStreetMap building footprints and street geometry for downtown San Francisco.
+- Extruded 3D building masses, mapped road ribbons, sidewalks, and simple street dressing.
+- Lightweight moving traffic and animated pedestrian figures.
+- Basic building-boundary collision.
+- Accelerated in-game day/night lighting and clock.
+
+## Data, attribution, and limitations
+
+- Map data © OpenStreetMap contributors: https://www.openstreetmap.org/copyright
+- Map geometry is requested from public Overpass API instances. These are community services with rate limits and no uptime guarantee; a first load requires internet access.
+- Buildings are generated from mapped footprints and height/level tags, with estimated heights where tags are absent. This is not photogrammetry and does not reproduce detailed real-world facades.
+- Traffic and pedestrian figures are ambient prototype agents, not a full traffic or pedestrian simulation.
+- Terrain elevation, realistic San Francisco hills, business interiors, detailed storefronts, vehicle routing/traffic lights, audio, save/load, and robust polygon collision are not implemented yet.
+- Test on the target mobile browser; performance varies by device and map-service availability.
 
 ## Credits
 
-- Map data: © OpenStreetMap contributors, https://www.openstreetmap.org/copyright
-- 3D renderer: Three.js, https://threejs.org/
+- OpenStreetMap contributors — map data.
+- Three.js — 3D rendering library: https://threejs.org/

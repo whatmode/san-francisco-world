@@ -1,35 +1,130 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#101820"><title>San Francisco — First Person Walk</title>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#14232b"><title>San Francisco World — Walk the City</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#9fc6d8;font-family:system-ui,sans-serif;touch-action:none}canvas{display:block}
-#hud{position:fixed;inset:0;pointer-events:none;color:white;text-shadow:0 2px 5px #10202a}#brand{position:absolute;top:14px;left:15px;font-weight:750;font-size:14px;background:#101820b8;padding:9px 12px;border:1px solid #ffffff30;border-radius:12px}#status{position:absolute;top:58px;left:15px;font-size:11px;background:#101820a8;padding:6px 9px;border-radius:9px}#clock{position:absolute;top:14px;right:15px;background:#101820b8;padding:9px 12px;border-radius:12px;font-variant-numeric:tabular-nums;font-size:13px}#hint{position:absolute;left:50%;top:14px;transform:translateX(-50%);font-size:11px;background:#101820a8;padding:7px 10px;border-radius:10px;white-space:nowrap}#cross{position:absolute;left:50%;top:50%;width:5px;height:5px;border:1px solid #ffffffa0;border-radius:50%;transform:translate(-50%,-50%)}#joy{position:absolute;left:22px;bottom:28px;width:126px;height:126px;border-radius:50%;background:#10182045;border:1px solid #ffffff65;pointer-events:auto}#stick{position:absolute;left:39px;top:39px;width:48px;height:48px;border-radius:50%;background:#ffffffc9;box-shadow:0 2px 12px #0005}#look{position:absolute;right:0;bottom:0;width:58%;height:48%;pointer-events:auto}#tip{position:absolute;right:17px;bottom:18px;background:#1018209c;border-radius:10px;padding:8px 10px;font-size:10px}#loading{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#9fc6d8,#d8c8a4);color:#16232b;z-index:4;text-align:center;padding:28px}#loading strong{font-size:22px}#loading small{display:block;margin-top:9px;max-width:290px;line-height:1.5}#start{pointer-events:auto;margin-top:18px;padding:12px 18px;border:0;border-radius:12px;background:#173c4a;color:white;font-weight:700;font-size:14px}
-</style></head><body>
-<div id="loading"><div><strong>San Francisco</strong><small>Loading downtown streets and building footprints from OpenStreetMap. An internet connection is needed for the map data.</small><button id="start">Enter the city</button></div></div>
-<div id="hud"><div id="brand">SF / WALK</div><div id="status">Downtown · map loading</div><div id="clock">08:30 · DAY</div><div id="hint">Left thumb: walk · Drag right: look</div><div id="cross"></div><div id="joy"><div id="stick"></div></div><div id="look"></div><div id="tip">Explore downtown San Francisco</div></div>
+:root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#a9cddd;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;touch-action:none}canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none;color:#fff;text-shadow:0 2px 6px #08151bcc;z-index:2}
+.pill{background:#101d26c9;border:1px solid #ffffff28;backdrop-filter:blur(12px);border-radius:13px;padding:9px 12px}
+#brand{position:absolute;top:calc(12px + env(safe-area-inset-top));left:13px;font-weight:800;letter-spacing:.1em;font-size:12px}
+#brand span{color:#f4bd73}#location{position:absolute;top:calc(51px + env(safe-area-inset-top));left:13px;font-size:10px}
+#clock{position:absolute;top:calc(12px + env(safe-area-inset-top));right:13px;text-align:right;font-variant-numeric:tabular-nums;font-size:12px}
+#clock small{display:block;font-size:9px;opacity:.72;margin-top:2px}
+#cross{position:absolute;left:50%;top:50%;width:5px;height:5px;border:1px solid #ffffffb0;border-radius:50%;transform:translate(-50%,-50%)}
+#joy{position:absolute;left:19px;bottom:calc(25px + env(safe-area-inset-bottom));width:126px;height:126px;border-radius:50%;background:#0b18294a;border:1px solid #ffffff72;pointer-events:auto;touch-action:none}
+#stick{position:absolute;left:39px;top:39px;width:48px;height:48px;border-radius:50%;background:#ffffffd9;box-shadow:0 3px 14px #0006}
+#look{position:absolute;right:0;bottom:0;width:62%;height:56%;pointer-events:auto;touch-action:none}
+#controls{position:absolute;right:13px;bottom:calc(18px + env(safe-area-inset-bottom));display:flex;gap:8px;pointer-events:auto}
+.action{border:1px solid #ffffff50;color:#fff;background:#101d26bd;border-radius:12px;padding:10px 12px;font-size:11px;font-weight:700;backdrop-filter:blur(8px)}
+#toast{position:absolute;left:50%;bottom:calc(165px + env(safe-area-inset-bottom));transform:translateX(-50%);font-size:10px;white-space:nowrap;opacity:.9}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(155deg,#9fc9d9,#e2c9a8);color:#172832;z-index:5;text-align:center;padding:28px}
+#loading .panel{max-width:360px;background:#f7f4edeb;border:1px solid #ffffff;border-radius:22px;padding:25px 23px;box-shadow:0 20px 70px #18304030}
+#loading strong{font-size:25px;letter-spacing:-.04em}#loading small{display:block;margin-top:10px;line-height:1.5;color:#43545c}
+#start{margin-top:18px;padding:13px 21px;border:0;border-radius:12px;background:#173c4a;color:white;font-weight:800;font-size:14px}
+#start:disabled{opacity:.55}#loading .sub{font-size:10px;color:#66757a;margin-top:14px}
+@media(min-width:850px){#joy{left:28px;bottom:28px}#look{width:48%;height:70%}#toast{bottom:24px}}
+</style>
+</head>
+<body>
+<div id="loading"><div class="panel"><strong>San Francisco<br>World</strong><small id="loadtext">Preparing downtown streets, real building footprints and a walkable city. The map is free; first load needs internet.</small><button id="start" disabled>Loading city…</button><div class="sub">A first-person walking prototype · mobile touch controls</div></div></div>
+<div id="hud">
+ <div id="brand" class="pill"><span>SF</span> / WALK</div><div id="location" class="pill">DOWNTOWN · SAN FRANCISCO</div>
+ <div id="clock" class="pill">08:30 <small>MONDAY · CLEAR</small></div><div id="cross"></div>
+ <div id="joy"><div id="stick"></div></div><div id="look" aria-label="Drag to look around"></div>
+ <div id="toast" class="pill">Move with the left thumb · drag anywhere on the right to look</div>
+ <div id="controls"><button class="action" id="speed">WALK</button><button class="action" id="mapbtn">MAP DATA</button></div>
+</div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-const C={lat:37.7897,lon:-122.4074}, bbox='37.781,-122.419,37.799,-122.396';
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x9fc6d8);scene.fog=new THREE.Fog(0x9fc6d8,280,1250);
-const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,1800);camera.position.set(0,1.72,0);
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(renderer.domElement);
-const hemi=new THREE.HemisphereLight(0xc9e5ff,0x75634c,1.8);scene.add(hemi);const sun=new THREE.DirectionalLight(0xffe0b3,2.1);sun.position.set(-250,420,180);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+
+const CENTER={lat:37.7897,lon:-122.4074};
+const BBOX='37.781,-122.419,37.799,-122.396';
+const M_PER_LAT=111320, M_PER_LON=Math.cos(CENTER.lat*Math.PI/180)*M_PER_LAT;
+const toWorld=(lat,lon)=>[(lon-CENTER.lon)*M_PER_LON,(lat-CENTER.lat)*M_PER_LAT];
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xa9cddd);scene.fog=new THREE.Fog(0xa9cddd,360,1500);
+const camera=new THREE.PerspectiveCamera(76,innerWidth/innerHeight,.1,2200);camera.position.set(0,1.68,0);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.body.appendChild(renderer.domElement);
+const hemi=new THREE.HemisphereLight(0xd9edff,0x74604d,1.65);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xffdfb4,2.25);sun.position.set(-230,380,160);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-240;sun.shadow.camera.right=240;sun.shadow.camera.top=240;sun.shadow.camera.bottom=-240;scene.add(sun);
 const mat=(c,r=.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(1800,1800),mat(0x777d75));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
-const world=new THREE.Group();scene.add(world);
-const scale=111320, mx=Math.cos(C.lat*Math.PI/180)*scale;
-function xy(lat,lon){return [(lon-C.lon)*mx,(lat-C.lat)*scale]}
-function height(tags){if(tags['building:levels'])return Math.min(190,Math.max(7,Number(tags['building:levels'])*3.25));if(tags.height)return Math.min(190,Math.max(6,parseFloat(tags.height)));return 15+Math.random()*27}
-function building(el){if(!el.geometry||el.geometry.length<4)return;const pts=el.geometry.map(p=>xy(p.lat,p.lon));const shape=new THREE.Shape();shape.moveTo(pts[0][0],-pts[0][1]);for(let i=1;i<pts.length;i++)shape.lineTo(pts[i][0],-pts[i][1]);shape.closePath();const h=height(el.tags||{});const colors=[0xb7aaa0,0xc9c0b4,0x9fa9aa,0xd2c7b6,0x8e9b9f,0xc1b3a0];const mesh=new THREE.Mesh(new THREE.ExtrudeGeometry(shape,{depth:h,bevelEnabled:false}),mat(colors[Math.floor(Math.random()*colors.length)]));mesh.rotation.x=-Math.PI/2;mesh.position.y=0;mesh.castShadow=true;mesh.receiveShadow=true;world.add(mesh)}
-function road(el){if(!el.geometry||el.geometry.length<2)return;const pts=el.geometry.map(p=>{const a=xy(p.lat,p.lon);return new THREE.Vector3(a[0],.015,-a[1])});const width=el.tags.highway==='motorway'?13:el.tags.highway==='primary'?11:el.tags.highway==='secondary'?9:el.tags.highway==='tertiary'?8:el.tags.highway==='residential'?6.5:4;const curve=new THREE.CatmullRomCurve3(pts);const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,Math.max(8,pts.length*3),width/2,5,false),mat(0x343b40));world.add(mesh)}
-async function loadMap(){const q='[out:json][timeout:25];(way["building"]('+bbox+');way["highway"]('+bbox+'););out body geom;';const urls=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'];let data;for(const u of urls){try{const res=await fetch(u,{method:'POST',body:q});if(res.ok){data=await res.json();break}}catch(e){}}if(!data)throw Error('Map data unavailable');const els=data.elements||[];els.filter(e=>e.tags?.highway).forEach(road);els.filter(e=>e.tags?.building).forEach(building);
-for(let i=0;i<90;i++){const x=(Math.random()-.5)*1500,z=(Math.random()-.5)*1500;const tree=new THREE.Group();const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.25,2.2,6),mat(0x67513d));trunk.position.y=1.1;tree.add(trunk);const crown=new THREE.Mesh(new THREE.SphereGeometry(1.5,7,6),mat(0x557b58));crown.position.y=3;tree.add(crown);tree.position.set(x,0,z);scene.add(tree)}
-document.getElementById('status').textContent='Downtown · '+els.filter(e=>e.tags?.building).length+' buildings mapped';}
-const keys={x:0,y:0};let yaw=0,pitch=0,drag=false,lastX=0,lastY=0;const joy=document.getElementById('joy'),stick=document.getElementById('stick'),look=document.getElementById('look');
-function joyMove(e){const r=joy.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),m=Math.min(1,len/43),a=Math.atan2(dy,dx);keys.x=Math.cos(a)*m;keys.y=Math.sin(a)*m;stick.style.transform='translate('+Math.cos(a)*m*38+'px,'+Math.sin(a)*m*38+'px)'}
-joy.addEventListener('pointerdown',e=>{joy.setPointerCapture(e.pointerId);joyMove(e)});joy.addEventListener('pointermove',e=>{if(e.buttons)joyMove(e)});function resetJoy(){keys.x=keys.y=0;stick.style.transform=''}joy.addEventListener('pointerup',resetJoy);joy.addEventListener('pointercancel',resetJoy);
-look.addEventListener('pointerdown',e=>{drag=true;lastX=e.clientX;lastY=e.clientY;look.setPointerCapture(e.pointerId)});look.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.004;pitch=Math.max(-1.15,Math.min(1.15,pitch-dy*.0035))});look.addEventListener('pointerup',()=>drag=false);look.addEventListener('pointercancel',()=>drag=false);
-let started=false;document.getElementById('start').addEventListener('click',()=>{started=true;document.getElementById('loading').style.display='none'});
-let gameMinutes=8*60+30;const clock=document.getElementById('clock');const v=new THREE.Vector3();function animate(){requestAnimationFrame(animate);if(started){const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));v.copy(forward).multiplyScalar(-keys.y).addScaledVector(right,keys.x);if(v.lengthSq()>0){v.normalize().multiplyScalar(.19);camera.position.add(v)}camera.position.y=1.72;camera.rotation.order='YXZ';camera.rotation.set(pitch,yaw,0);gameMinutes=(gameMinutes+.018)%1440;const h=Math.floor(gameMinutes/60),m=Math.floor(gameMinutes%60),night=h<6||h>=19;clock.textContent=String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+' · '+(night?'NIGHT':'DAY');const k=Math.max(0,Math.sin((h-6)/13*Math.PI));sun.intensity=.25+1.9*k;hemi.intensity=.45+1.3*k;scene.background.set(night?0x101a32:0x9fc6d8);scene.fog.color.copy(scene.background)}renderer.render(scene,camera)}
-loadMap().then(()=>{document.querySelector('#loading small').textContent='Downtown map ready. Tap enter and use the touch controls to explore.'}).catch(()=>{document.querySelector('#loading small').textContent='Could not reach the free OpenStreetMap data service. Check your connection and reload.'});
+const groundMat=mat(0x8b9085);const ground=new THREE.Mesh(new THREE.PlaneGeometry(2600,2600),groundMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.28;ground.receiveShadow=true;scene.add(ground);
+const city=new THREE.Group();scene.add(city);const solidColliders=[];const carAgents=[];const people=[];
+const buildingMats=[0xb7aaa0,0xc9c0b4,0x9fa9aa,0xd2c7b6,0x8e9b9f,0xc1b3a0,0xd7d0c5].map(c=>mat(c));
+const roadMat=mat(0x343a3d),sidewalkMat=mat(0xaaa69d),curbMat=mat(0x777b78),windowMat=new THREE.MeshStandardMaterial({color:0x52717c,metalness:.25,roughness:.32}),glassMat=new THREE.MeshStandardMaterial({color:0x243b49,metalness:.35,roughness:.22});
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function building(el){
+ const g=el.geometry;if(!g||g.length<4)return;
+ const pts=g.map(p=>toWorld(p.lat,p.lon));const shape=new THREE.Shape();shape.moveTo(pts[0][0],-pts[0][1]);for(let i=1;i<pts.length;i++)shape.lineTo(pts[i][0],-pts[i][1]);shape.closePath();
+ const tags=el.tags||{};let h=tags.height?parseFloat(tags.height):tags['building:levels']?Number(tags['building:levels'])*3.35:12+Math.random()*32;h=clamp(h,5,210);
+ const geo=new THREE.ExtrudeGeometry(shape,{depth:h,bevelEnabled:false,curveSegments:1});geo.computeBoundingBox();
+ const mesh=new THREE.Mesh(geo,buildingMats[Math.floor(Math.random()*buildingMats.length)]);mesh.rotation.x=-Math.PI/2;mesh.castShadow=true;mesh.receiveShadow=true;city.add(mesh);
+ let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity;pts.forEach(p=>{minX=Math.min(minX,p[0]);maxX=Math.max(maxX,p[0]);minZ=Math.min(minZ,-p[1]);maxZ=Math.max(maxZ,-p[1])});
+ solidColliders.push({minX:minX-.7,maxX:maxX+.7,minZ:minZ-.7,maxZ:maxZ+.7});
+ // restrained rooftop parapet and occasional window grids make mapped blocks read as buildings
+ if(h>13){const roof=new THREE.Mesh(new THREE.BoxGeometry(Math.max(1,maxX-minX),.35,Math.max(1,maxZ-minZ)),mat(0x777b7a));roof.position.set((minX+maxX)/2,h+.12,(minZ+maxZ)/2);city.add(roof)}
+}
+function ribbon(points,width,y,material){
+ const verts=[],indices=[];for(let i=0;i<points.length;i++){const p=points[i],a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)];let dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1;const nx=-dz/l*width/2,nz=dx/l*width/2;verts.push(p.x+nx,y,p.z+nz,p.x-nx,y,p.z-nz);if(i>0){const k=i*2;indices.push(k-2,k-1,k,k-1,k+1,k)}}const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));geo.setIndex(indices);geo.computeVertexNormals();const mesh=new THREE.Mesh(geo,material);mesh.receiveShadow=true;city.add(mesh);return mesh;
+}
+function road(el){
+ const g=el.geometry;if(!g||g.length<2)return;const pts=g.map(p=>{const a=toWorld(p.lat,p.lon);return new THREE.Vector3(a[0],0,-a[1])});
+ const hw=el.tags.highway;const width=hw==='motorway'?15:hw==='primary'?12:hw==='secondary'?10:hw==='tertiary'?8:hw==='residential'?7:hw==='service'?4.5:5;
+ ribbon(pts,width,.005,roadMat);ribbon(pts,width+2.4,.002,sidewalkMat);
+ // center dashes for larger roads
+ if(width>=9){for(let i=0;i<pts.length-1;i+=2){const a=pts[i],b=pts[i+1];const dash=new THREE.Mesh(new THREE.BoxGeometry(.12,.025,Math.hypot(b.x-a.x,b.z-a.z)*.45),mat(0xd5cdb8));dash.position.set((a.x+b.x)/2,.025,(a.z+b.z)/2);dash.rotation.y=-Math.atan2(b.z-a.z,b.x-a.x)+Math.PI/2;city.add(dash)}}
+ // traffic agents follow mapped road lines; keep to selected larger roads
+ if(width>=8&&carAgents.length<36&&pts.length>2)carAgents.push({pts,width,offset:(Math.random()-.5)*width*.45,speed:2.5+Math.random()*3.5,t:Math.random(),color:[0xc9c6b8,0x202b35,0x9d382d,0xe1d4a8,0x3c687c][Math.floor(Math.random()*5)]});
+}
+function makeCar(agent){
+ const group=new THREE.Group();const body=new THREE.Mesh(new THREE.BoxGeometry(2,0.85,4.2),mat(agent.color,.45));body.position.y=.75;body.castShadow=true;group.add(body);const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.65,.68,2.1),glassMat);cabin.position.set(0,1.45,-.15);group.add(cabin);
+ const wheelMat=mat(0x171b20);for(const x of [-.94,.94])for(const z of [-1.35,1.35]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.32,.32,.18,10),wheelMat);w.rotation.z=Math.PI/2;w.position.set(x,.4,z);group.add(w)}scene.add(group);agent.mesh=group;
+}
+function pointOn(agent,t){const n=agent.pts.length-1,u=((t%1)+1)%1*n,i=Math.floor(u),f=u-i,a=agent.pts[i],b=agent.pts[Math.min(i+1,n)];return new THREE.Vector3(THREE.MathUtils.lerp(a.x,b.x,f),0,THREE.MathUtils.lerp(a.z,b.z,f))}
+function makePerson(i){
+ const group=new THREE.Group();const colors=[0x355c7d,0x9a5843,0x526b50,0x4e4b68,0xb58a4d];const shirt=mat(colors[i%colors.length]),skin=mat(0xc38e6b),pants=mat(0x303946);
+ const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.23,.52,3,6),shirt);torso.position.y=1.12;group.add(torso);const head=new THREE.Mesh(new THREE.SphereGeometry(.16,8,7),skin);head.position.y=1.62;group.add(head);
+ for(const x of [-.12,.12]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.075,.48,2,5),pants);leg.position.set(x,.43,0);group.add(leg)}
+ group.position.set((Math.random()-.5)*250,0,(Math.random()-.5)*250);scene.add(group);people.push({mesh:group,phase:Math.random()*6.28,dir:Math.random()*6.28,rate:.4+Math.random()*.5,base:group.position.clone()});
+}
+async function getMap(){
+ const q='[out:json][timeout:35];(way["building"]('+BBOX+');way["highway"]('+BBOX+'););out body geom;';
+ const endpoints=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter'];let data=null;
+ for(const endpoint of endpoints){try{const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},body:'data='+encodeURIComponent(q)});if(response.ok){data=await response.json();break}}catch(e){}}
+ if(!data)throw new Error('The public map servers did not respond.');const ways=data.elements||[];ways.filter(e=>e.tags?.highway).forEach(road);ways.filter(e=>e.tags?.building).forEach(building);
+ carAgents.forEach(makeCar);
+ // small street trees in a few rows along city blocks (visual dressing, not mapped tree inventory)
+ for(let i=0;i<120;i++){const x=(Math.random()-.5)*1250,z=(Math.random()-.5)*1250;const tree=new THREE.Group();const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.12,.18,2,5),mat(0x67513d));trunk.position.y=1;tree.add(trunk);const crown=new THREE.Mesh(new THREE.SphereGeometry(1.15,7,6),mat(0x557b58));crown.position.y=2.8;tree.add(crown);tree.position.set(x,0,z);scene.add(tree)}
+ for(let i=0;i<26;i++)makePerson(i);
+ document.getElementById('location').textContent='DOWNTOWN · '+ways.filter(e=>e.tags?.building).length+' BUILDINGS';
+ return ways.length;
+}
+let yaw=0,pitch=0,started=false,dragId=null,lastX=0,lastY=0;const input={x:0,y:0};let speedMode=1,gameMinutes=8*60+30;const clockEl=document.getElementById('clock');
+const joy=document.getElementById('joy'),stick=document.getElementById('stick'),look=document.getElementById('look');
+function moveJoy(e){const r=joy.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,len=Math.hypot(dx,dy),m=Math.min(1,len/43),a=Math.atan2(dy,dx);input.x=Math.cos(a)*m;input.y=Math.sin(a)*m;stick.style.transform='translate('+Math.cos(a)*m*38+'px,'+Math.sin(a)*m*38+'px)'}
+joy.addEventListener('pointerdown',e=>{joy.setPointerCapture(e.pointerId);moveJoy(e)});joy.addEventListener('pointermove',e=>{if(e.buttons)moveJoy(e)});function releaseJoy(){input.x=input.y=0;stick.style.transform=''}joy.addEventListener('pointerup',releaseJoy);joy.addEventListener('pointercancel',releaseJoy);
+look.addEventListener('pointerdown',e=>{dragId=e.pointerId;lastX=e.clientX;lastY=e.clientY;look.setPointerCapture(e.pointerId)});look.addEventListener('pointermove',e=>{if(dragId!==e.pointerId)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.0042;pitch=clamp(pitch-dy*.0035,-1.05,1.05)});function endLook(){dragId=null}look.addEventListener('pointerup',endLook);look.addEventListener('pointercancel',endLook);
+document.getElementById('speed').addEventListener('click',()=>{speedMode=speedMode===1?1.8:speedMode===1.8?2.7:1;document.getElementById('speed').textContent=speedMode===1?'WALK':speedMode===1.8?'BRISK':'JOG'});
+document.getElementById('mapbtn').addEventListener('click',()=>{document.getElementById('toast').textContent='OpenStreetMap footprints · public Overpass data · © OpenStreetMap contributors';setTimeout(()=>document.getElementById('toast').textContent='Move with the left thumb · drag anywhere on the right to look',5000)});
+document.getElementById('start').addEventListener('click',()=>{started=true;document.getElementById('loading').style.display='none'});
+const playerRadius=.48,playerHeight=1.68;
+function blocked(x,z){for(const b of solidColliders){if(x>b.minX-playerRadius&&x<b.maxX+playerRadius&&z>b.minZ-playerRadius&&z<b.maxZ+playerRadius)return true}return false}
+const clockStart=new Date();const dayName=['SUN','MON','TUE','WED','THU','FRI','SAT'][clockStart.getDay()];
+function animate(){
+ requestAnimationFrame(animate);const dt=Math.min(clockStart?clockStart&&.033:.033,.033);
+ if(started){
+  const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));const move=forward.clone().multiplyScalar(-input.y).addScaledVector(right,input.x);
+  if(move.lengthSq()>0){move.normalize().multiplyScalar(.13*speedMode);const nx=camera.position.x+move.x,nz=camera.position.z+move.z;if(!blocked(nx,camera.position.z))camera.position.x=nx;if(!blocked(camera.position.x,nz))camera.position.z=nz}
+  camera.position.y=playerHeight;camera.rotation.order='YXZ';camera.rotation.set(pitch,yaw,0);
+  gameMinutes=(gameMinutes+.055)%1440;const hour=Math.floor(gameMinutes/60),minute=Math.floor(gameMinutes%60),night=hour<6||hour>=19;
+  clockEl.innerHTML=String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0')+'<small>'+dayName+' · '+(night?'NIGHT':'DAY')+'</small>';
+  const daylight=clamp(Math.sin((hour-6)/13*Math.PI),0,1);sun.intensity=.22+2.05*daylight;hemi.intensity=.45+1.25*daylight;scene.background.set(night?0x111c34:0xa9cddd);scene.fog.color.copy(scene.background);
+  const t=performance.now()*.001;carAgents.forEach(a=>{a.t=(a.t+a.speed*dt/Math.max(30,a.pts.length*8))%1;const p=pointOn(a,a.t),q=pointOn(a,a.t+.002);a.mesh.position.set(p.x,0,p.z);a.mesh.rotation.y=Math.atan2(-(q.x-p.x),-(q.z-p.z))});
+  people.forEach(p=>{p.mesh.position.x=p.base.x+Math.sin(t*p.rate+p.phase)*2;p.mesh.position.z=p.base.z+Math.cos(t*p.rate+p.phase)*2;p.mesh.rotation.y=p.dir+Math.sin(t*.5+p.phase)*.4});
+ }
+ renderer.render(scene,camera);
+}
+getMap().then(n=>{document.getElementById('loadtext').textContent='Downtown map loaded. '+n.toLocaleString()+' mapped street/building features. Tap below and explore in first person.';const b=document.getElementById('start');b.disabled=false;b.textContent='Enter the city'}).catch(err=>{document.getElementById('loadtext').textContent='Could not load live OpenStreetMap data. The city will still open, but the mapped buildings may be missing. Check your connection and reload.';const b=document.getElementById('start');b.disabled=false;b.textContent='Enter anyway';document.getElementById('location').textContent='MAP SERVER UNAVAILABLE'});
 animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-</script></body></html>
+</script>
+</body></html>
